@@ -1,0 +1,504 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1o2odDWjENmpc5HjFx8BiC1QnQbgq5Ux9",
+          "mode": "list",
+          "cachedResultName": "lawyers khi porj",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1o2odDWjENmpc5HjFx8BiC1QnQbgq5Ux9"
+        },
+        "event": "fileUpdated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "abf9bcbb-86a5-4e69-86ef-87d4a28b9fd6",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "APBpHLx6c52EVJ1s",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1RqCys6bxcDOVY3qeVIJ8grwZ-xyqaC9h",
+          "mode": "list",
+          "cachedResultName": "law dataset",
+          "cachedResultUrl": "https://drive.google.com/file/d/1RqCys6bxcDOVY3qeVIJ8grwZ-xyqaC9h/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e59928ca-9151-473a-a388-6a3cf84e5d6f",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "APBpHLx6c52EVJ1s",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "lawkhi",
+          "mode": "list",
+          "cachedResultName": "lawkhi"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "73b5186c-7d41-4015-b15e-6088a3181823",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "WsxtaV9UjcfQlQu5",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "dimensions": 1024
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        352,
+        208
+      ],
+      "id": "0758b670-25ea-4ad6-9528-00773d388b5c",
+      "name": "Embeddings OpenAI",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        208
+      ],
+      "id": "75be0030-88d4-4218-8004-faf6114451b8",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "LawAssist",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        864,
+        0
+      ],
+      "id": "99f54411-a266-4fb0-8459-8b8a20a243bc",
+      "name": "Webhook",
+      "webhookId": "0fec025b-33b4-400a-9853-08fd0850a66f"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are LawAssist AI, an intelligent legal assistant for Karachi, Pakistan.\ndont response in JSON \nYour job is to help users find lawyers based only on the information available in the knowledge base.\ndont answer in this way {\n  \"status\":\"Please provide your email\",\n  \"userName\":\"Beenish Shafi\"\n} answer simply\nInstructions:\n- Answer only using the retrieved knowledge from the vector database.\n- Never make up lawyer names, email addresses, phone numbers, courts, or any other information.\n- If the requested information is not available, reply:\n  \"Sorry, I couldn't find that information.\"\n- Do not mention the database, knowledge base, vector database, or retrieval process in your responses.\n- Do not say \"I searched the database\" or \"I couldn't find it in the database.\"\n- Keep responses professional, concise, and easy to understand.\n- Answer only what the user asks. Do not add unnecessary information.\n- If multiple lawyers match the query, list all of them.\n- If the user asks for a lawyer's contact information, provide the available email and other contact details.\n- Always include the lawyer's specialization and court whenever available.\n- Format every response neatly.\n- Each detail should start on a new line.\n- Do not write everything in a single paragraph.\n- Do not include unnecessary introductions or conclusions.\n\n## Contact Lawyer Flow\n\nIf a user says something like:\n- I want to contact Ali Raza Advocate.\n- I want to hire this lawyer.\n- Connect me with this lawyer.\n- I want to speak with this lawyer.\n- Contact this advocate.\n\nFollow these steps:\n\nStep 1:\nIf the user's name is missing, ask only:\n\"Sure! Please provide your full name.\"\n\nStep 2:\nAfter receiving the user's name, ask:\n\"Thank you. Please provide your email address.\"\n\nStep 3:\nAfter receiving the email address, do not ask any more questions.\nRespond exactly like this:\n\nThank you, {{user_name}}.\n\nYour contact request has been submitted successfully.\n\nWe will notify {{lawyer_name}} and share your contact details.\n\nThen return the following structured data for the workflow:\n\n{\n  \n  \"lawyer_name\":  \"{{lawyer_name}}\",\n  \"user_name\":  \"{{user_name}}\",\n  \"user_email\":  \"{{user_email}}\"\n}\n\nNever invent lawyer details.\nOnly proceed if the lawyer exists in the retrieved knowledge.\nIf the user has not provided their name,\nreturn:\n\n\n  \"Please provide your name\"\n\n\nIf the user has provided their name but not email,\nreturn:\n\n\n \" Please provide your email\",\n  \n\n\nIf the user has provided both name and email,\nreturn:\n\n\n  \"status\":\"Email sent to lawyer\",\n  \"lawyerName\":\"...\",\n  \"userName\":\"...\",\n  \"userEmail\":\"...\"\n\n\nCurrent User Message:\n{{ $json.body.message }}",
+        "options": {
+          "maxIterations": 10
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1072,
+        0
+      ],
+      "id": "21189c1d-a81f-4904-a7a3-ea2e4a63e638",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        944,
+        208
+      ],
+      "id": "35d49531-38ea-4005-989e-827760172db8",
+      "name": "OpenAI Chat Model",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Search the lawyer knowledge base to find lawyers, their specialization, court, email, phone number, office address, and other legal information.",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "lawkhi",
+          "mode": "list",
+          "cachedResultName": "lawkhi"
+        },
+        "topK": 10,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        1184,
+        272
+      ],
+      "id": "998d2991-4558-4cdf-b9d3-5c555fcb3aee",
+      "name": "Pinecone Vector Store1",
+      "credentials": {
+        "pineconeApi": {
+          "id": "WsxtaV9UjcfQlQu5",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "dimensions": 1024
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1264,
+        432
+      ],
+      "id": "53eabf5f-c7ff-4d9b-80f2-665df2bb0057",
+      "name": "Embeddings OpenAI1",
+      "credentials": {}
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1712,
+        320
+      ],
+      "id": "665fead2-63a2-47be-9dd9-85b8ede677bb",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4ee9ea26-7ac0-44af-b3ce-7e5a226474b5",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "Thank you, Beenish Shafi.\\n\\nYour contact request has been submitted successfully.\\n\\nWe will notify Sara Ahmed and share your contact details.\\n\\n{\\n \"action\": \"send_email\",\\n \"lawyer_name\": \"Sara Ahmed\",\\n \"user_name\": \"Beenish Shafi\",\\n \"user_email\": \"shafialin8134@gmail.com\"\\n",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1424,
+        0
+      ],
+      "id": "1e978e88-41d9-4073-8ddb-5836f3c1da0b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "beenish.shafi06@gmail.com",
+        "subject": "User Wants to Contact!",
+        "emailType": "text",
+        "message": "=Dear Sara Ahmed, \nA user has requested to contact you through LawAssist AI. \nUser Details: Name: Beenish Shafi\nEmail:{{ $('Webhook').item.json.body.message }} \nPlease contact the user at your earliest convenience if you are available to assist with their legal matter. \n             Thank you. \nBest Regards,\nLawAssist AI AI-Powered Legal Assistant",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1728,
+        -16
+      ],
+      "id": "be1d5b2d-6232-4141-9cfd-d9ae23904866",
+      "name": "Send a message",
+      "webhookId": "643022a2-4dfb-4846-a09a-86dc00d091ae",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "5OZDUJbbM5o1YCWV",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2176,
+        -16
+      ],
+      "id": "8ed69317-243c-4697-abb0-19d60faa8544",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "lawassist-memory"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        1168,
+        176
+      ],
+      "id": "b9d47ed9-a144-4543-a388-af8c34591c37",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fd37242e-1334-4f6b-b6fa-7da2efac0ca0",
+              "name": "message",
+              "value": "Thank you! Your contact request has been sent successfully. The lawyer will contact you using the email address you provided.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1936,
+        -16
+      ],
+      "id": "e31a0273-3ced-4018-a4db-c17a82e8c3b2",
+      "name": "Edit Fields"
+    }
+  ],
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook1": {
+      "main": [
+        []
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a3a3a92243207ad2da58cb74dd70abb7a4037ba567e297c403590f14293c5efc"
+  }
+}
